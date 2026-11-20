@@ -3,6 +3,8 @@ import Layout from "../layouts/Layout.astro";
 import ErrorState from "../components/ErrorState.astro";
 import { getLangFromUrl, useTranslations } from "../i18n/utils";
 
+export const prerender = false;
+
 interface Props {
   error: unknown;
 }
