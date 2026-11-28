@@ -33,6 +33,7 @@ jobs:
           persist-credentials: false
 
       - name: Clone production content
+        if: ${{ vars.CONTENT_REPO == 'true' }}
         env:
           CONTENT_REPO_URL: ${{ vars.CONTENT_REPO_URL }}
           GH_TOKEN: ${{ secrets.CONTENT_REPO_TOKEN }}
@@ -60,10 +61,16 @@ jobs:
 
       - name: Build with production content
         env:
-          CONTENT_DIR: ${{ vars.CONTENT_DIR || 'content' }}
-          PUBLIC_DIR: ${{ vars.PUBLIC_DIR || 'public' }}
+          CONTENT_REPO: ${{ vars.CONTENT_REPO || 'false' }}
+          CONTENT_DIR: ${{ vars.CONTENT_DIR }}
+          PUBLIC_DIR: ${{ vars.PUBLIC_DIR }}
           SITE_URL: ${{ vars.SITE_URL }}
         run: |
+          if [[ "$CONTENT_REPO" != "true" && "$CONTENT_REPO" != "false" ]]; then
+            echo '::error::CONTENT_REPO must be "true" or "false".'
+            exit 1
+          fi
+
           node --input-type=module -e '
             const site = URL.parse(process.env.SITE_URL);
             if (site?.protocol !== "https:" || site.username || site.password) {
@@ -72,23 +79,38 @@ jobs:
             }
           '
 
+          if [[ "$CONTENT_REPO" == "true" ]]; then
+            base_dir="../production-content"
+            CONTENT_DIR="${CONTENT_DIR:-content}"
+            PUBLIC_DIR="${PUBLIC_DIR:-public}"
+          else
+            base_dir="."
+          fi
+
           for setting in CONTENT_DIR PUBLIC_DIR; do
             directory="${!setting}"
+            if [[ -z "$directory" ]]; then
+              unset "$setting"
+              continue
+            fi
+
             case "/$directory/" in
               *//* | */./* | */../* | *$'\r'* | *$'\n'* | *[\*\?\[\\]* | *[[:space:]]/)
-                printf '::error::%s must be relative to the content repository.\n' "$setting"
+                printf '::error::%s must be a relative path.\n' "$setting"
                 exit 1
                 ;;
             esac
-            if [[ ! -d "../production-content/$directory" ]]; then
-              printf '::error::%s directory does not exist.\n' "$setting"
+
+            target="$base_dir/$directory"
+            if [[ ! -d "$target" ]]; then
+              printf '::error::%s directory (%s) does not exist.\n' "$setting" "$target"
               exit 1
             fi
+
+            export "$setting=$target"
           done
 
-          CONTENT_DIR="../production-content/$CONTENT_DIR" \
-          PUBLIC_DIR="../production-content/$PUBLIC_DIR" \
-            npm run build
+          npm run build
 
           if [[ ! -s .vercel/output/config.json ]]; then
             echo '::error::.vercel/output/config.json is missing or empty.'
