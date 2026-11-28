@@ -1,46 +1,51 @@
-# Astro Starter Kit: Basics
+# Portfolio
 
-```sh
-npm create astro@latest -- --template basics
+A bilingual personal portfolio built using Astro, TypeScript, Tailwind CSS and daisyUI. It contains a profile, social links, an about section and a tech stack, all in English and German.
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 24.x
+- npm 11.x
+
+### Installation
+
+```bash
+git clone https://github.com/MouadBourbian/Portfolio.git
+cd Portfolio
+npm install
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+### Running Locally
 
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
+```bash
+npm run dev
 ```
 
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
+Open http://localhost:4321/ to view the app.
 
-## 🧞 Commands
+## Available Scripts
 
-All commands are run from the root of the project, from a terminal:
+- `npm run dev` – Runs the app in development mode.
+- `npm run build` – Builds the app for production.
+- `npm run check` – Runs Astro diagnostics.
+- `npm run test:e2e` – Runs end-to-end tests using Playwright.
+- `npm run format` – Formats the codebase using Prettier.
+- `npm run format:check` – Checks code formatting without making changes.
+- `npm run lint` – Runs linting checks.
+- `npm run lint:fix` – Fixes linting issues automatically.
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
+## Configuration
 
-## 👀 Want to learn more?
+| Variable      | Required | Description                 | Default                 |
+| ------------- | -------- | --------------------------- | ----------------------- |
+| `CONTENT_DIR` | No       | Directory for content files | `./src/content`         |
+| `PUBLIC_DIR`  | No       | Directory for public files  | `./public`              |
+| `SITE_URL`    | No       | URL of the site             | `http://localhost:4321` |
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+## Documentation
+
+- [Content repository](./docs/content-repository.md)
+- [GitHub Actions and production environment](./docs/github.md)
+- [Vercel and deployment](./docs/vercel.md)
