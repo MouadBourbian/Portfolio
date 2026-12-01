@@ -1,7 +1,17 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const routes = ["/en/", "/de/", "/404"];
+const routes = [
+  "/en/",
+  "/de/",
+  "/404",
+  "/en/privacy/",
+  "/en/imprint/",
+  "/en/legal/",
+  "/de/privacy/",
+  "/de/imprint/",
+  "/de/legal/",
+];
 
 test.describe("WCAG 2.2 AA accessibility checks", () => {
   for (const route of routes) {
