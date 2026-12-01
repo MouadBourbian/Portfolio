@@ -11,6 +11,18 @@ const about = defineCollection({
   }),
 });
 
+const privacy = defineCollection({
+  loader: glob({ base: `${contentDir}/privacy`, pattern: "**/*.md" }),
+});
+
+const imprint = defineCollection({
+  loader: glob({ base: `${contentDir}/imprint`, pattern: "**/*.md" }),
+});
+
+const legal = defineCollection({
+  loader: glob({ base: `${contentDir}/legal`, pattern: "**/*.md" }),
+});
+
 const technologies = defineCollection({
   loader: file(`${contentDir}/technologies/index.json`),
   schema: z.object({
@@ -47,4 +59,12 @@ const socials = defineCollection({
   }),
 });
 
-export const collections = { about, technologies, profile, socials };
+export const collections = {
+  about,
+  privacy,
+  imprint,
+  legal,
+  technologies,
+  profile,
+  socials,
+};

@@ -1,0 +1,39 @@
+---
+import { getEntry, render } from "astro:content";
+import { legalPages, type LegalPage } from "../../constants/legal";
+import { languages } from "../../i18n/ui";
+import { useTranslations } from "../../i18n/utils";
+import Layout from "../../layouts/Layout.astro";
+
+interface Props {
+  lang: keyof typeof languages;
+  page: LegalPage;
+}
+
+export function getStaticPaths() {
+  return (Object.keys(languages) as (keyof typeof languages)[]).flatMap(
+    (lang) =>
+      legalPages.map((page) => ({
+        params: { lang, page },
+        props: { lang, page },
+      })),
+  );
+}
+
+const { lang, page } = Astro.props;
+const t = useTranslations(lang);
+const entry = await getEntry(page, lang);
+
+if (!entry) throw new Error(`Missing content: ${page}/${lang}`);
+
+const { Content } = await render(entry);
+---
+
+<Layout title={t(`legal.${page}`)} description={t(`legal.${page}.description`)}>
+  <div class="mx-auto max-w-6xl px-5 py-12 sm:py-16">
+    <article class="prose mx-auto">
+      <h1>{t(`legal.${page}`)}</h1>
+      <Content />
+    </article>
+  </div>
+</Layout>

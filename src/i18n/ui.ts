@@ -17,6 +17,16 @@ export const ui = {
     "error.backHome": "Back to home",
     "footer.allRightsReserved": "All rights reserved",
     "footer.backToTop": "Back to top",
+    "footer.legalNavigation": "Legal information",
+    "legal.privacy": "Privacy Policy",
+    "legal.privacy.description":
+      "Information about the processing of personal data on this website.",
+    "legal.imprint": "Imprint",
+    "legal.imprint.description":
+      "Information about the website operator and contact details.",
+    "legal.legal": "Legal Notices",
+    "legal.legal.description":
+      "Information about liability, copyright and licensing.",
     "nav.about": "About",
     "nav.home": "Home",
     "nav.menu": "Menu",
@@ -37,6 +47,16 @@ export const ui = {
     "error.backHome": "Zurück zur Startseite",
     "footer.allRightsReserved": "Alle Rechte vorbehalten",
     "footer.backToTop": "Nach oben",
+    "footer.legalNavigation": "Rechtliche Informationen",
+    "legal.privacy": "Datenschutzerklärung",
+    "legal.privacy.description":
+      "Informationen zur Bearbeitung von Personendaten auf dieser Website.",
+    "legal.imprint": "Impressum",
+    "legal.imprint.description":
+      "Angaben zum Betreiber der Website und zur Kontaktaufnahme.",
+    "legal.legal": "Rechtliche Hinweise",
+    "legal.legal.description":
+      "Informationen zu Haftung, Urheberrechten und Lizenzierung.",
     "nav.about": "Über mich",
     "nav.home": "Startseite",
     "nav.menu": "Menü",
