@@ -47,5 +47,5 @@ Open http://localhost:4321/ to view the app.
 ## Documentation
 
 - [Content repository](./docs/content-repository.md)
-- [GitHub Actions and production environment](./docs/github.md)
+- [GitHub repository setup](./docs/github.md)
 - [Vercel and deployment](./docs/vercel.md)

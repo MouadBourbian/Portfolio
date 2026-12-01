@@ -38,6 +38,25 @@ To publish content stored in the Portfolio Repository, merge or push the changes
 
 ## Dependency updates
 
-[Dependabot](../.github/dependabot.yml) checks npm weekly and GitHub Actions monthly. It batches npm patch and minor updates into a single pull request and keeps npm major updates separate for review.
+[Dependabot](../.github/dependabot.yml) opens pull requests on the following schedule:
 
-Enable the dependency graph, Dependabot alerts, and [Dependabot security updates](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/configure-security-updates) in the repository's GitHub security settings.
+| Ecosystem      | Schedule | Grouping                                                                                  |
+| -------------- | -------- | ----------------------------------------------------------------------------------------- |
+| npm            | Weekly   | Minor and patch updates are batched into one pull request; major updates open separately. |
+| GitHub Actions | Monthly  | All updates are batched into one pull request.                                            |
+
+In the portfolio repository, go to **Settings > Advanced Security** and enable:
+
+- **Dependency graph**
+- **Dependabot alerts** and **Malware alerts**
+- **Dependabot security updates**
+
+See [Configuring Dependabot security updates](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/configure-security-updates).
+
+## Repository security
+
+In the portfolio repository, go to **Settings > Advanced Security** and enable:
+
+- **Secret Protection** and **Push protection** to detect and block accidentally committed tokens.
+
+See [About secret scanning](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning).
