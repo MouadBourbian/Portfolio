@@ -61,8 +61,10 @@ const ogImageURL = new URL(portrait, Astro.site).toString();
       {t("nav.skipToContent")}
     </a>
     <Navbar />
-    <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
-      <slot />
+    <main class="flex-1">
+      <div id="main-content" tabindex="-1" class="focus:outline-none">
+        <slot />
+      </div>
     </main>
     <Footer />
   </body>

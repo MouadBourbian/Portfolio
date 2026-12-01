@@ -25,11 +25,14 @@ test("the skip link moves keyboard focus to the main content", async ({
 }) => {
   await page.goto("/en/");
 
+  const main = page.getByRole("main");
+  await expect(page.locator("main[tabindex]")).toHaveCount(0);
+
   const skipLink = page.locator('a[href="#main-content"]');
   await page.keyboard.press("Tab");
   await expect(skipLink).toBeFocused();
   await expect(skipLink).toBeInViewport();
 
   await page.keyboard.press("Enter");
-  await expect(page.locator("main#main-content")).toBeFocused();
+  await expect(main.locator("#main-content")).toBeFocused();
 });
