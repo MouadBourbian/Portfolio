@@ -1,9 +1,14 @@
 ---
+import { legalPages } from "../constants/legal";
 import { languages } from "../i18n/ui";
 import { getLangFromUrl, useTranslations } from "../i18n/utils";
 
 const currentLang = getLangFromUrl(Astro.url);
 const t = useTranslations(currentLang);
+const currentPath = Astro.url.pathname.replace(/\/$/, "");
+const currentPage = legalPages.find(
+  (page) => currentPath === `/${currentLang}/${page}`,
+);
 ---
 
 <button
@@ -25,7 +30,7 @@ const t = useTranslations(currentLang);
   {Object.entries(languages).map(([lang, label]) => (
     <li>
       <a
-        href={`/${lang}/`}
+        href={currentPage ? `/${lang}/${currentPage}/` : `/${lang}/`}
         lang={lang}
         hreflang={lang}
         class:list={{ "menu-active": lang === currentLang }}
