@@ -2,6 +2,7 @@
 import { getEntry } from "astro:content";
 import Navbar from "../components/Navbar.astro";
 import Footer from "../components/Footer.astro";
+import { languages } from "../i18n/ui";
 import { getLangFromUrl, useTranslations } from "../i18n/utils";
 import "../assets/app.css";
 
@@ -33,7 +34,7 @@ const ogImageURL = new URL(portrait, Astro.site).toString();
 ---
 
 <!doctype html>
-<html lang={lang} id="top" class="scroll-smooth">
+<html lang={lang} id="top" class="scroll-pt-20 scroll-smooth">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
@@ -44,6 +45,14 @@ const ogImageURL = new URL(portrait, Astro.site).toString();
     <title>{pageTitle}</title>
     <meta name="description" content={pageDescription} />
     <link rel="canonical" href={canonicalURL} />
+    {!noindex &&
+      Object.keys(languages).map((locale) => (
+        <link
+          rel="alternate"
+          hreflang={locale}
+          href={new URL(`/${locale}/`, Astro.site).toString()}
+        />
+      ))}
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <meta property="og:title" content={pageTitle} />
     <meta property="og:type" content="website" />
