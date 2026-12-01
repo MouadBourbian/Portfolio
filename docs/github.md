@@ -35,3 +35,9 @@ See [Managing GitHub deployment environments](https://docs.github.com/en/actions
 | [Production](../.github/workflows/production.yml) | Pushes to `main`                      | Runs CI, builds the site with the configured content, and uploads the prebuilt output to Vercel. |
 
 To publish content stored in the Portfolio Repository, merge or push the changes into the `main` branch. If you are using a separate content repository, ensure that its default branch is up to date with the latest content and public folder before merging or pushing changes into `main`. The workflow clones the content repository's default branch when deployment runs.
+
+## Dependency updates
+
+[Dependabot](../.github/dependabot.yml) checks npm weekly and GitHub Actions monthly. It batches npm patch and minor updates into a single pull request and keeps npm major updates separate for review.
+
+Enable the dependency graph, Dependabot alerts, and [Dependabot security updates](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/configure-security-updates) in the repository's GitHub security settings.
