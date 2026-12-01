@@ -1,6 +1,6 @@
 # Portfolio
 
-A bilingual personal portfolio built using Astro, TypeScript, Tailwind CSS and daisyUI. It contains a profile, social links, an about section and a tech stack, all in English and German.
+A bilingual personal portfolio built using Astro, TypeScript, Tailwind CSS and daisyUI. It contains a profile, social links, an about section, a tech stack and legal pages, all in English and German.
 
 ## Getting Started
 
@@ -43,6 +43,10 @@ Open http://localhost:4321/ to view the app.
 | `CONTENT_DIR` | No       | Directory for content files | `./src/content`         |
 | `PUBLIC_DIR`  | No       | Directory for public files  | `./public`              |
 | `SITE_URL`    | No       | URL of the site             | `http://localhost:4321` |
+
+## Legal pages
+
+The included Privacy Policy, Imprint and Legal Notices are Swiss sample templates and must be adapted to the actual operating circumstances and applicable legal requirements before deployment. See [Legal pages](./docs/content-repository.md#legal-pages).
 
 ## Documentation
 

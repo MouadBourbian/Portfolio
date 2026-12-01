@@ -21,6 +21,15 @@ portfolio-content/
     ├── about/
     │   ├── de.md
     │   └── en.md
+    ├── imprint/
+    │   ├── de.md
+    │   └── en.md
+    ├── legal/
+    │   ├── de.md
+    │   └── en.md
+    ├── privacy/
+    │   ├── de.md
+    │   └── en.md
     ├── profile/
     │   ├── de.json
     │   ├── en.json
@@ -32,6 +41,12 @@ portfolio-content/
 ```
 
 Files named `{de|en}.{md|json}` contain language-specific content and can be extended as additional languages are supported. Files named `index.json` contain content shared across all languages, such as social links and technologies. Follow the [content schemas](../src/content.config.ts) for the expected fields.
+
+## Legal pages
+
+Provide `privacy/{de|en}.md`, `imprint/{de|en}.md` and `legal/{de|en}.md` for all supported languages. The page headings are provided by the translations in `src/i18n/ui.ts`, so start each Markdown document with a level-two heading (`##`). No frontmatter is required.
+
+The included legal documents are Swiss sample templates and must be adapted to the actual operating circumstances and applicable legal requirements before deployment.
 
 ## Create a read-only token
 
