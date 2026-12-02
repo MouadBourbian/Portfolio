@@ -1,0 +1,108 @@
+name: Content template
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/content/**
+      - public/**
+      - .github/workflows/content-template.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-content-template
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Synchronize content template
+    if: ${{ vars.CONTENT_REPO_TEMPLATE == 'true' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: app
+          persist-credentials: false
+          sparse-checkout: |
+            src/content
+            public
+
+      - name: Clone content template
+        env:
+          CONTENT_REPO_TEMPLATE_URL: ${{ vars.CONTENT_REPO_TEMPLATE_URL }}
+          GH_TOKEN: ${{ secrets.CONTENT_REPO_TEMPLATE_TOKEN }}
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          set -u
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo '::error::Content template synchronization must be run on the main branch.'
+            exit 1
+          fi
+          repository="${CONTENT_REPO_TEMPLATE_URL#https://github.com/}"
+          repository="${repository%/}"
+          repository="${repository%.git}"
+          if [[ "$CONTENT_REPO_TEMPLATE_URL" != https://github.com/* || "$CONTENT_REPO_TEMPLATE_URL" == *.git/ ]] \
+            || [[ "$repository" == */. || "$repository" == */.. || "$repository" == *.git ]] \
+            || [[ ! "$repository" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?/[A-Za-z0-9._-]+$ ]]; then
+            echo '::error::CONTENT_REPO_TEMPLATE_URL must be a GitHub HTTPS repository URL.'
+            exit 1
+          fi
+          if [[ "${repository,,}" == "${GITHUB_REPOSITORY,,}" ]]; then
+            echo '::error::The template must be a separate repository.'
+            exit 1
+          fi
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo '::error::CONTENT_REPO_TEMPLATE_TOKEN is missing.'
+            exit 1
+          fi
+          git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
+            clone --depth=1 --no-tags -- "https://github.com/${repository}.git" content-template
+
+      - name: Synchronize content and public
+        run: |
+          set -u
+          for directory in app/src/content app/public; do
+            if [[ -L "$directory" || ( -e "$directory" && ! -d "$directory" ) ]]; then
+              printf '::error::Invalid source directory: %s\n' "$directory"
+              exit 1
+            fi
+          done
+
+          for directory in content-template/content content-template/public; do
+            if [[ -L "$directory" || ( -e "$directory" && ! -d "$directory" ) ]]; then
+              printf '::error::Invalid destination directory: %s\n' "$directory"
+              exit 1
+            fi
+          done
+
+          mkdir -p app/src/content app/public content-template/content content-template/public
+          rsync -a --checksum --delete --exclude='.git' app/src/content/ content-template/content/
+          rsync -a --checksum --delete --exclude='.git' app/public/ content-template/public/
+
+      - name: Commit and push changes
+        working-directory: content-template
+        env:
+          GH_TOKEN: ${{ secrets.CONTENT_REPO_TEMPLATE_TOKEN }}
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          set -u
+          git add --all --force -- content/ public/
+          if git diff --cached --quiet; then
+            echo 'Content template is already up to date.'
+            exit 0
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit \
+            -m 'chore: synchronize content template' \
+            -m "Source: ${GITHUB_REPOSITORY}@${GITHUB_SHA}"
+          git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
+            push origin HEAD

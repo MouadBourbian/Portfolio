@@ -29,10 +29,11 @@ See [Managing GitHub deployment environments](https://docs.github.com/en/actions
 
 ## Workflow triggers
 
-| Workflow                                          | Trigger                               | What runs                                                                                        |
-| ------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [CI](../.github/workflows/ci.yml)                 | Pull requests and pushes to `develop` | Astro diagnostics, ESLint, and Playwright tests with the sample content.                         |
-| [Production](../.github/workflows/production.yml) | Pushes to `main`                      | Runs CI, builds the site with the configured content, and uploads the prebuilt output to Vercel. |
+| Workflow                                                      | Trigger                                                                                           | What runs                                                                                        |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [CI](../.github/workflows/ci.yml)                             | Pull requests and pushes to `develop`                                                             | Astro diagnostics, ESLint, and Playwright tests with the sample content.                         |
+| [Production](../.github/workflows/production.yml)             | Pushes to `main`                                                                                  | Runs CI, builds the site with the configured content, and uploads the prebuilt output to Vercel. |
+| [Content template](../.github/workflows/content-template.yml) | Pushes to `main` affecting `src/content/`, `public/`, or the sync workflow; manual runs on `main` | Synchronizes sample content and public files to the template repository when enabled.            |
 
 To publish content stored in the Portfolio Repository, merge or push the changes into the `main` branch. If you are using a separate content repository, ensure that its default branch is up to date with the latest content and public folder before merging or pushing changes into `main`. The workflow clones the content repository's default branch when deployment runs.
 
@@ -60,3 +61,26 @@ In the portfolio repository, go to **Settings > Advanced Security** and enable:
 - **Secret Protection** and **Push protection** to detect and block accidentally committed tokens.
 
 See [About secret scanning](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning).
+
+---
+
+## Content template
+
+To enable automatic synchronization, follow the [content template setup](./content-repository.md#content-template).
+
+> [!NOTE]
+> This documentation is intended exclusively for the maintainer of this repository instance, who also provides the separate template repository for the content repository.
+> The template settings are independent of the `production` environment and its read-only content token.
+
+In the portfolio repository, go to **Settings > Secrets and variables > Actions**. Add the following under **Repository variables**.
+
+| Variable                    | Required                             | Description                                        | Default |
+| --------------------------- | ------------------------------------ | -------------------------------------------------- | ------- |
+| `CONTENT_REPO_TEMPLATE`     | No                                   | Set to `true` to synchronize the content template. | `false` |
+| `CONTENT_REPO_TEMPLATE_URL` | Yes: If `CONTENT_REPO_TEMPLATE=true` | GitHub HTTPS URL of the template repository.       | –       |
+
+Add the following under **Repository secrets**.
+
+| Variable                      | Required                             | Description                                                                               | Default |
+| ----------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------- | ------- |
+| `CONTENT_REPO_TEMPLATE_TOKEN` | Yes: If `CONTENT_REPO_TEMPLATE=true` | Fine-grained GitHub token with Read and Write Contents access to the template repository. | –       |
