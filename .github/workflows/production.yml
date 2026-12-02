@@ -39,7 +39,13 @@ jobs:
           GH_TOKEN: ${{ secrets.CONTENT_REPO_TOKEN }}
           GIT_TERMINAL_PROMPT: "0"
         run: |
-          if [[ ! "$CONTENT_REPO_URL" =~ ^https://github\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+/?$ ]]; then
+          set -u
+          repository="${CONTENT_REPO_URL#https://github.com/}"
+          repository="${repository%/}"
+          repository="${repository%.git}"
+          if [[ "$CONTENT_REPO_URL" != https://github.com/* || "$CONTENT_REPO_URL" == *.git/ ]] \
+            || [[ "$repository" == */. || "$repository" == */.. || "$repository" == *.git ]] \
+            || [[ ! "$repository" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?/[A-Za-z0-9._-]+$ ]]; then
             echo '::error::CONTENT_REPO_URL must be a GitHub HTTPS repository URL.'
             exit 1
           fi
@@ -48,7 +54,7 @@ jobs:
             exit 1
           fi
           git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
-            clone --depth=1 -- "$CONTENT_REPO_URL" ../production-content
+            clone --depth=1 --no-tags -- "https://github.com/${repository}.git" ../production-content
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -66,6 +72,7 @@ jobs:
           PUBLIC_DIR: ${{ vars.PUBLIC_DIR }}
           SITE_URL: ${{ vars.SITE_URL }}
         run: |
+          set -u
           if [[ "$CONTENT_REPO" != "true" && "$CONTENT_REPO" != "false" ]]; then
             echo '::error::CONTENT_REPO must be "true" or "false".'
             exit 1
@@ -126,6 +133,7 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
+          set -u
           for setting in VERCEL_ORG_ID VERCEL_PROJECT_ID VERCEL_TOKEN; do
             if [[ -z "${!setting}" ]]; then
               printf '::error::%s is missing.\n' "$setting"
