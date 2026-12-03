@@ -1,15 +1,16 @@
 # Content repository
 
-By default, the portfolio uses the sample files in `src/content/` and `public/`. You can replace these files or use custom directories by setting `CONTENT_DIR` and `PUBLIC_DIR`. To use a separate GitHub repository for production content and public assets, set `CONTENT_REPO` to `true`. The production workflow then clones that repository's default branch for the build.
+By default, the portfolio uses the sample files in `src/content/` and `public/`. You can replace these files or use custom directories by setting `CONTENT_DIR` and `PUBLIC_DIR`.
+
+To manage production content and public assets in a separate GitHub repository, set `CONTENT_REPO` to `true`. The production workflow then clones that repository's default branch for the build.
 
 ## Create the repository
 
-1. On GitHub, choose **New repository** and create a private repository such as `portfolio-content`.
-2. Clone the repository locally and create the directories `content/` and `public/`.
-3. Copy [src/content/](../src/content/) into `content/` and [public/](../public/) into `public/` in the new repository.
-4. Replace the sample text, social links, assets, and so on. Commit and push the files to the default branch of the content repository.
-
-See [Creating a GitHub repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository).
+1. Open the [Portfolio Content Template](https://github.com/MouadBourbian/Portfolio-Content-Template).
+2. Select **Use this template > Create a new repository** and create a private repository.
+3. Customize the content and public assets in `content/` and `public/`.
+4. Commit and push your changes.
+5. Follow the documentation in the template repository to complete the remaining setup.
 
 ```text
 portfolio-content/
