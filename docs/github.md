@@ -2,6 +2,14 @@
 
 Create the [Vercel project](./vercel.md) to obtain the values required by the production workflow. To keep production content in a separate repository, follow the [content repository setup](./content-repository.md).
 
+## Repository variables
+
+In the portfolio repository, go to **Settings > Secrets and variables > Actions** and add these under **Repository variables**.
+
+| Variable                  | Required | Description                                                          | Default |
+| ------------------------- | -------- | -------------------------------------------------------------------- | ------- |
+| `PORTFOLIO_DISABLE_CACHE` | No       | Set to `true` to disable caching in the CI and production workflows. | `false` |
+
 ## Production environment
 
 In the portfolio repository, go to **Settings > Environments > New environment** and create `production`.
@@ -29,11 +37,11 @@ See [Managing GitHub deployment environments](https://docs.github.com/en/actions
 
 ## Workflow triggers
 
-| Workflow                                                      | Trigger                                                                                           | What runs                                                                                        |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [CI](../.github/workflows/ci.yml)                             | Pull requests and pushes to `develop`                                                             | Astro diagnostics, ESLint, and Playwright tests with the sample content.                         |
-| [Production](../.github/workflows/production.yml)             | Pushes to `main`                                                                                  | Runs CI, builds the site with the configured content, and uploads the prebuilt output to Vercel. |
-| [Content template](../.github/workflows/content-template.yml) | Pushes to `main` affecting `src/content/`, `public/`, or the sync workflow; manual runs on `main` | Synchronizes sample content and public files to the template repository when enabled.            |
+| Workflow                                                      | Trigger                                                                                           | What runs                                                                             |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [CI](../.github/workflows/ci.yml)                             | Pull requests, pushes to `develop`, and manual runs                                               | Astro diagnostics, ESLint, and Playwright tests with the sample content.              |
+| [Production](../.github/workflows/production.yml)             | Pushes to `main` and manual runs on `main`                                                        | Runs CI and deploys the prebuilt site with the configured content to Vercel.          |
+| [Content template](../.github/workflows/content-template.yml) | Pushes to `main` affecting `src/content/`, `public/`, or the sync workflow; manual runs on `main` | Synchronizes sample content and public files to the template repository when enabled. |
 
 To publish content stored in the Portfolio Repository, merge or push the changes into the `main` branch. If you are using a separate content repository, ensure that its default branch is up to date with the latest content and public folder before merging or pushing changes into `main`. The workflow clones the content repository's default branch when deployment runs.
 
