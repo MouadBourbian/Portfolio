@@ -97,7 +97,7 @@ jobs:
       - name: Restore production build
         id: build-cache
         if: steps.build-inputs.outputs.enabled == 'true'
-        uses: actions/cache/restore@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .vercel/output
           key: ${{ steps.build-inputs.outputs.key }}
@@ -147,14 +147,14 @@ jobs:
       - name: Restore Vercel CLI dependencies
         id: cli-cache
         if: vars.PORTFOLIO_DISABLE_CACHE != 'true'
-        uses: actions/cache/restore@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .github/tools/vercel/node_modules
           key: ${{ steps.cli.outputs.key }}
 
       - name: Cache Vercel npm downloads
         if: steps.cli-cache.outputs.cache-hit != 'true' && vars.PORTFOLIO_DISABLE_CACHE != 'true'
-        uses: actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/portfolio-vercel-npm/_cacache
           key: portfolio-vercel-npm-v2-${{ runner.os }}-${{ hashFiles('.github/tools/vercel/package-lock.json') }}
@@ -168,14 +168,14 @@ jobs:
 
       - name: Save production build
         if: steps.build-inputs.outputs.enabled == 'true' && steps.build-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .vercel/output
           key: ${{ steps.build-inputs.outputs.key }}
 
       - name: Save locked Vercel CLI dependencies
         if: steps.cli-cache.outputs.cache-hit != 'true' && vars.PORTFOLIO_DISABLE_CACHE != 'true'
-        uses: actions/cache/save@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .github/tools/vercel/node_modules
           key: ${{ steps.cli.outputs.key }}

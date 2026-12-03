@@ -37,7 +37,7 @@ jobs:
 
       - name: Cache Chromium shell
         if: vars.PORTFOLIO_DISABLE_CACHE != 'true'
-        uses: actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/portfolio-playwright
           key: portfolio-chromium-shell-v2-ubuntu24-${{ runner.arch }}-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
