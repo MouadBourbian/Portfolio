@@ -42,7 +42,7 @@ jobs:
         run: |
           set -u
           if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
-            echo '::error::Content template synchronization must be run on the main branch.'
+            echo '::error::Select the main branch to synchronize the content template.' >&2
             exit 1
           fi
           repository="${CONTENT_REPO_TEMPLATE_URL#https://github.com/}"
@@ -51,15 +51,15 @@ jobs:
           if [[ "$CONTENT_REPO_TEMPLATE_URL" != https://github.com/* || "$CONTENT_REPO_TEMPLATE_URL" == *.git/ ]] \
             || [[ "$repository" == */. || "$repository" == */.. || "$repository" == *.git ]] \
             || [[ ! "$repository" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?/[A-Za-z0-9._-]+$ ]]; then
-            echo '::error::CONTENT_REPO_TEMPLATE_URL must be a GitHub HTTPS repository URL.'
+            echo '::error::CONTENT_REPO_TEMPLATE_URL must be a GitHub HTTPS repository URL (https://github.com/OWNER/REPO).' >&2
             exit 1
           fi
           if [[ "${repository,,}" == "${GITHUB_REPOSITORY,,}" ]]; then
-            echo '::error::The template must be a separate repository.'
+            echo '::error::CONTENT_REPO_TEMPLATE_URL must point to a separate repository.' >&2
             exit 1
           fi
           if [[ -z "$GH_TOKEN" ]]; then
-            echo '::error::CONTENT_REPO_TEMPLATE_TOKEN is missing.'
+            echo '::error::CONTENT_REPO_TEMPLATE_TOKEN is missing. Add it to the repository secrets.' >&2
             exit 1
           fi
           git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
@@ -70,14 +70,14 @@ jobs:
           set -u
           for directory in app/src/content app/public; do
             if [[ -L "$directory" || ( -e "$directory" && ! -d "$directory" ) ]]; then
-              printf '::error::Invalid source directory: %s\n' "$directory"
+              printf '::error::Invalid source directory: %s. Use a directory, not a file or symbolic link.\n' "$directory" >&2
               exit 1
             fi
           done
 
           for directory in content-template/content content-template/public; do
             if [[ -L "$directory" || ( -e "$directory" && ! -d "$directory" ) ]]; then
-              printf '::error::Invalid destination directory: %s\n' "$directory"
+              printf '::error::Invalid destination directory: %s. Use a directory, not a file or symbolic link.\n' "$directory" >&2
               exit 1
             fi
           done
@@ -106,3 +106,4 @@ jobs:
             -m "Source: ${GITHUB_REPOSITORY}@${GITHUB_SHA}"
           git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
             push origin HEAD
+          echo 'Content template synchronized.'

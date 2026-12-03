@@ -20,114 +20,165 @@ jobs:
   deploy:
     name: Build and deploy to Vercel
     needs: checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: production
     defaults:
       run:
         shell: bash
-        working-directory: app
+    env:
+      CONTENT_REPO: ${{ vars.CONTENT_REPO || 'false' }}
+      CONTENT_DIR: ${{ vars.CONTENT_DIR }}
+      PUBLIC_DIR: ${{ vars.PUBLIC_DIR }}
+      SITE_URL: ${{ vars.SITE_URL }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: app
           persist-credentials: false
 
+      - uses: ./.github/actions/setup-runtime
+        id: runtime
+
+      - name: Calculate Vercel CLI cache key
+        id: cli
+        env:
+          RUNTIME: ${{ steps.runtime.outputs.fingerprint }}
+          LOCK_INPUTS: ${{ hashFiles('.github/tools/vercel/package.json', '.github/tools/vercel/package-lock.json', '.npmrc', '.github/scripts/prepare-production.sh', '.github/tools/vercel/.npmrc') }}
+        run: |
+          if [[ ! -s .github/tools/vercel/package-lock.json ]]; then
+            echo '::error::Missing or empty .github/tools/vercel/package-lock.json. Run npm install --package-lock-only --ignore-scripts --prefix .github/tools/vercel and commit the lockfile.' >&2
+            exit 1
+          fi
+          echo "key=portfolio-vercel-cli-v1-$RUNTIME-$LOCK_INPUTS" >> "$GITHUB_OUTPUT"
+
+      - name: Validate build configuration
+        id: build-inputs
+        env:
+          RUNTIME_FINGERPRINT: ${{ steps.runtime.outputs.fingerprint }}
+          CACHE_DISABLED: ${{ vars.PORTFOLIO_DISABLE_CACHE }}
+        run: |
+          set -euo pipefail
+          if [[ "$CONTENT_REPO" != 'true' && "$CONTENT_REPO" != 'false' ]]; then
+            echo '::error::CONTENT_REPO must be "true" or "false".' >&2
+            exit 1
+          fi
+          node --input-type=module -e '
+            const site = URL.parse(process.env.SITE_URL);
+            if (site?.protocol !== "https:" || site.username || site.password) {
+              console.error("::error::SITE_URL must be an HTTPS URL without embedded credentials.");
+              process.exit(1);
+            }
+          '
+          # Pull requests can access default-branch caches. Cache only public content.
+          if [[ "$CACHE_DISABLED" == 'true' || "$CONTENT_REPO" != 'false' || -n "$CONTENT_DIR" || -n "$PUBLIC_DIR" ]]; then
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+            if [[ "$CACHE_DISABLED" == 'true' ]]; then
+              echo 'Build cache disabled by PORTFOLIO_DISABLE_CACHE.'
+            else
+              echo 'Build cache unavailable for external or custom content.'
+            fi
+            exit 0
+          fi
+          if ! node -e 'const url = new URL(process.env.SITE_URL); process.exit(url.search || url.hash ? 1 : 0)'; then
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+            echo 'Build cache unavailable when SITE_URL contains a query or fragment.'
+            exit 0
+          fi
+          # The tracked tree includes source, assets and build configuration.
+          fingerprint=$({
+            git rev-parse 'HEAD^{tree}'
+            printf '%s\n' "$RUNTIME_FINGERPRINT" "$SITE_URL" "$CONTENT_REPO" "$PWD"
+            printf '%s\n' "${NODE_ENV:-}" "${TZ:-}" "${LANG:-}" "${CI:-}"
+          } | sha256sum | cut -d ' ' -f 1)
+          echo 'enabled=true' >> "$GITHUB_OUTPUT"
+          echo "key=portfolio-public-vercel-build-v1-$fingerprint" >> "$GITHUB_OUTPUT"
+
+      - name: Restore production build
+        id: build-cache
+        if: steps.build-inputs.outputs.enabled == 'true'
+        uses: actions/cache/restore@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+        with:
+          path: .vercel/output
+          key: ${{ steps.build-inputs.outputs.key }}
+
+      - name: Verify restored build
+        id: build-verify
+        env:
+          CACHE_HIT: ${{ steps.build-cache.outputs.cache-hit }}
+        run: |
+          if [[ "$CACHE_HIT" == 'true' && -s .vercel/output/config.json ]]; then
+            echo 'usable=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'usable=false' >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: ./.github/actions/install-dependencies
+        if: steps.build-verify.outputs.usable != 'true'
+        with:
+          runtime-fingerprint: ${{ steps.runtime.outputs.fingerprint }}
+          cache-enabled: ${{ vars.PORTFOLIO_DISABLE_CACHE != 'true' }}
+
       - name: Clone production content
-        if: ${{ vars.CONTENT_REPO == 'true' }}
+        if: env.CONTENT_REPO == 'true'
         env:
           CONTENT_REPO_URL: ${{ vars.CONTENT_REPO_URL }}
           GH_TOKEN: ${{ secrets.CONTENT_REPO_TOKEN }}
           GIT_TERMINAL_PROMPT: "0"
         run: |
-          set -u
+          set -euo pipefail
           repository="${CONTENT_REPO_URL#https://github.com/}"
           repository="${repository%/}"
           repository="${repository%.git}"
           if [[ "$CONTENT_REPO_URL" != https://github.com/* || "$CONTENT_REPO_URL" == *.git/ ]] \
             || [[ "$repository" == */. || "$repository" == */.. || "$repository" == *.git ]] \
             || [[ ! "$repository" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?/[A-Za-z0-9._-]+$ ]]; then
-            echo '::error::CONTENT_REPO_URL must be a GitHub HTTPS repository URL.'
+            echo '::error::CONTENT_REPO_URL must be a GitHub HTTPS repository URL (https://github.com/OWNER/REPO).' >&2
             exit 1
           fi
           if [[ -z "$GH_TOKEN" ]]; then
-            echo '::error::CONTENT_REPO_TOKEN is missing.'
+            echo '::error::CONTENT_REPO_TOKEN is missing. Add it to the production environment secrets.' >&2
             exit 1
           fi
           git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
             clone --depth=1 --no-tags -- "https://github.com/${repository}.git" ../production-content
+          echo "Production content revision: $(git -C ../production-content rev-parse HEAD)"
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Restore Vercel CLI dependencies
+        id: cli-cache
+        if: vars.PORTFOLIO_DISABLE_CACHE != 'true'
+        uses: actions/cache/restore@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
         with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: app/package-lock.json
+          path: .github/tools/vercel/node_modules
+          key: ${{ steps.cli.outputs.key }}
 
-      - name: Install dependencies
-        run: npm ci --include=dev
+      - name: Cache Vercel npm downloads
+        if: steps.cli-cache.outputs.cache-hit != 'true' && vars.PORTFOLIO_DISABLE_CACHE != 'true'
+        uses: actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+        with:
+          path: ${{ runner.temp }}/portfolio-vercel-npm/_cacache
+          key: portfolio-vercel-npm-v2-${{ runner.os }}-${{ hashFiles('.github/tools/vercel/package-lock.json') }}
+          restore-keys: portfolio-vercel-npm-v2-${{ runner.os }}-
 
-      - name: Build with production content
+      - name: Prepare production build and Vercel CLI
         env:
-          CONTENT_REPO: ${{ vars.CONTENT_REPO || 'false' }}
-          CONTENT_DIR: ${{ vars.CONTENT_DIR }}
-          PUBLIC_DIR: ${{ vars.PUBLIC_DIR }}
-          SITE_URL: ${{ vars.SITE_URL }}
-        run: |
-          set -u
-          if [[ "$CONTENT_REPO" != "true" && "$CONTENT_REPO" != "false" ]]; then
-            echo '::error::CONTENT_REPO must be "true" or "false".'
-            exit 1
-          fi
+          BUILD_CACHE_USABLE: ${{ steps.build-verify.outputs.usable }}
+          VERCEL_CACHE_HIT: ${{ steps.cli-cache.outputs.cache-hit }}
+        run: bash .github/scripts/prepare-production.sh
 
-          node --input-type=module -e '
-            const site = URL.parse(process.env.SITE_URL);
-            if (site?.protocol !== "https:" || site.username || site.password) {
-              console.error("::error::SITE_URL must be an HTTPS URL.");
-              process.exit(1);
-            }
-          '
+      - name: Save production build
+        if: steps.build-inputs.outputs.enabled == 'true' && steps.build-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+        with:
+          path: .vercel/output
+          key: ${{ steps.build-inputs.outputs.key }}
 
-          if [[ "$CONTENT_REPO" == "true" ]]; then
-            base_dir="../production-content"
-            CONTENT_DIR="${CONTENT_DIR:-content}"
-            PUBLIC_DIR="${PUBLIC_DIR:-public}"
-          else
-            base_dir="."
-          fi
-
-          for setting in CONTENT_DIR PUBLIC_DIR; do
-            directory="${!setting}"
-            if [[ -z "$directory" ]]; then
-              unset "$setting"
-              continue
-            fi
-
-            case "/$directory/" in
-              *//* | */./* | */../* | *$'\r'* | *$'\n'* | *[\*\?\[\\]* | *[[:space:]]/)
-                printf '::error::%s must be a relative path.\n' "$setting"
-                exit 1
-                ;;
-            esac
-
-            target="$base_dir/$directory"
-            if [[ ! -d "$target" ]]; then
-              printf '::error::%s directory (%s) does not exist.\n' "$setting" "$target"
-              exit 1
-            fi
-
-            export "$setting=$target"
-          done
-
-          npm run build
-
-          if [[ ! -s .vercel/output/config.json ]]; then
-            echo '::error::.vercel/output/config.json is missing or empty.'
-            exit 1
-          fi
-
-      - name: Install Vercel CLI
-        run: npm install --global vercel@65.16.0
+      - name: Save locked Vercel CLI dependencies
+        if: steps.cli-cache.outputs.cache-hit != 'true' && vars.PORTFOLIO_DISABLE_CACHE != 'true'
+        uses: actions/cache/save@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+        with:
+          path: .github/tools/vercel/node_modules
+          key: ${{ steps.cli.outputs.key }}
 
       - name: Deploy prebuilt output
         env:
@@ -135,11 +186,11 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          set -u
+          set -euo pipefail
           for setting in VERCEL_ORG_ID VERCEL_PROJECT_ID VERCEL_TOKEN; do
             if [[ -z "${!setting}" ]]; then
-              printf '::error::%s is missing.\n' "$setting"
+              printf '::error::%s is missing. Check the production environment configuration.\n' "$setting" >&2
               exit 1
             fi
           done
-          vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"
+          .github/tools/vercel/node_modules/.bin/vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"

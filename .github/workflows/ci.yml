@@ -5,34 +5,50 @@ on:
   push:
     branches: [develop]
   workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: portfolio-ci-${{ github.ref }}
+  group: portfolio-ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   checks:
     name: Run checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      SITE_URL: https://portfolio.example
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-          cache: npm
+      - uses: ./.github/actions/setup-runtime
+        id: runtime
 
-      - run: npm ci --include=dev
-      - run: npm run check
-      - run: npm run lint
-      - run: npm exec -- playwright install --with-deps --only-shell chromium
-      - run: npm run test:e2e
+      - uses: ./.github/actions/install-dependencies
+        with:
+          runtime-fingerprint: ${{ steps.runtime.outputs.fingerprint }}
+          cache-enabled: ${{ vars.PORTFOLIO_DISABLE_CACHE != 'true' }}
+
+      - name: Cache Chromium shell
+        if: vars.PORTFOLIO_DISABLE_CACHE != 'true'
+        uses: actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+        with:
+          path: ${{ runner.temp }}/portfolio-playwright
+          key: portfolio-chromium-shell-v2-ubuntu24-${{ runner.arch }}-${{ hashFiles('node_modules/playwright-core/package.json', 'node_modules/playwright-core/browsers.json') }}
+
+      - name: Run static checks and prepare Chromium
+        shell: bash
         env:
-          SITE_URL: https://portfolio.example
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/portfolio-playwright
+        run: bash .github/scripts/ci-checks.sh
+
+      - name: Run end-to-end tests
+        run: npm run test:e2e
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/portfolio-playwright
