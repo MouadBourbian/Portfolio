@@ -1,7 +1,9 @@
 version: 2
 updates:
   - package-ecosystem: "npm"
-    directory: "/"
+    directories:
+      - "/"
+      - "/.github/tools/vercel"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 3
