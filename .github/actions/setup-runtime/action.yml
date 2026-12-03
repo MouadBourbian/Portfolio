@@ -1,0 +1,33 @@
+name: Setup Node runtime
+
+description: Configure Node.js and fingerprint the execution environment.
+
+outputs:
+  fingerprint:
+    description: Hash of the runtime, platform and runner image.
+    value: ${{ steps.runtime.outputs.fingerprint }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: 24
+        check-latest: false
+        package-manager-cache: false
+    - name: Fingerprint execution environment
+      id: runtime
+      shell: bash
+      run: |
+        set -euo pipefail
+        fingerprint=$({
+          printf '%s\n' "${ImageOS:-unknown}" "${ImageVersion:-unknown}"
+          node --version
+          npm --version
+          node -p '`${process.platform}-${process.arch}-${process.versions.modules}`'
+          getconf GNU_LIBC_VERSION
+        } | sha256sum | cut -d ' ' -f 1)
+        echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+        printf 'Node.js: %s\nnpm: %s\nRunner image: %s\n' \
+          "$(node --version)" "$(npm --version)" "${ImageVersion:-unknown}"
+        echo "::debug::Runtime fingerprint: $fingerprint"

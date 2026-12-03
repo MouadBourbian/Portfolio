@@ -1,0 +1,59 @@
+name: Install application dependencies
+
+description: Restore or install locked application dependencies.
+
+inputs:
+  runtime-fingerprint:
+    description: Fingerprint of the runtime and runner image.
+    required: true
+  cache-enabled:
+    description: Whether to use dependency caches.
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Calculate dependency cache key
+      id: key
+      shell: bash
+      env:
+        RUNTIME: ${{ inputs.runtime-fingerprint }}
+        INSTALL_INPUTS: ${{ hashFiles('package.json', 'package-lock.json', '.npmrc', '.github/actions/install-dependencies/action.yml') }}
+      run: |
+        set -euo pipefail
+        if [[ ! -s package-lock.json ]]; then
+          echo '::error::Missing or empty package-lock.json. Run npm install --package-lock-only and commit the lockfile.' >&2
+          exit 1
+        fi
+        echo "value=portfolio-deps-v1-$RUNTIME-$INSTALL_INPUTS" >> "$GITHUB_OUTPUT"
+    - name: Restore installed dependencies
+      id: installed
+      if: inputs.cache-enabled == 'true'
+      uses: actions/cache/restore@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+      with:
+        path: node_modules
+        key: ${{ steps.key.outputs.value }}
+    - name: Cache npm package downloads
+      if: steps.installed.outputs.cache-hit != 'true' && inputs.cache-enabled == 'true'
+      uses: actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+      with:
+        path: ${{ runner.temp }}/portfolio-npm/_cacache
+        key: portfolio-npm-v1-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+        restore-keys: portfolio-npm-v1-${{ runner.os }}-
+    - name: Install locked dependencies
+      shell: bash
+      env:
+        CACHE_HIT: ${{ steps.installed.outputs.cache-hit }}
+      run: |
+        set -euo pipefail
+        if [[ "$CACHE_HIT" == true && -s node_modules/.package-lock.json && -x node_modules/.bin/astro && -x node_modules/.bin/playwright && -x node_modules/.bin/eslint ]]; then
+          echo 'Using cached application dependencies.'
+        else
+          npm ci --include=dev --prefer-offline --no-fund --cache "$RUNNER_TEMP/portfolio-npm"
+        fi
+    - name: Save installed dependencies
+      if: steps.installed.outputs.cache-hit != 'true' && inputs.cache-enabled == 'true'
+      uses: actions/cache/save@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+      with:
+        path: node_modules
+        key: ${{ steps.key.outputs.value }}
